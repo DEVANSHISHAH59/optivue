@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const path = require('path');
 const { supabaseAdmin } = require('./supabase');
 const STATIC_PRODUCTS = require('./data/products');
 
@@ -7,7 +8,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
 
 // GET /api/products - fetch all products, optional ?category= filter
 app.get('/api/products', async (req, res) => {
