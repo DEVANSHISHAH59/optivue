@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(npm init:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tailwindcss:*)",
+      "Bash(./node_modules/.bin/tailwindcss init:*)",
+      "Bash(node_modules/.bin/tailwindcss -i ./src/input.css -o ./public/css/output.css)",
+      "Bash(node_modules/.bin/@tailwindcss/cli -i ./src/input.css -o ./public/css/output.css)",
+      "Bash(npm run:*)",
+      "Bash(node scripts/seed.js)",
+      "Bash(node -e \":*)",
+      "Bash(curl -s http://localhost:3000/api/products)",
+      "Bash(node -e \"const d=require\\(''''fs''''\\).readFileSync\\(''''/dev/stdin'''',''''utf8''''\\);const j=JSON.parse\\(d\\);console.log\\(''''Products returned:'''',j.length\\)\")",
+      "Bash(netstat -ano)",
+      "Bash(tasklist)",
+      "Bash(node -e \"process.stdin.resume\\(\\);let d='''''''';process.stdin.on\\(''''data'''',c=>d+=c\\);process.stdin.on\\(''''end'''',\\(\\)=>{try{const j=JSON.parse\\(d\\);console.log\\(''''Count:'''',Array.isArray\\(j\\)?j.length:d.substring\\(0,100\\)\\);}catch{console.log\\(d.substring\\(0,200\\)\\);}}\\)\")",
+      "Bash(taskkill -F -PID 19848)"
+    ]
+  }
+}

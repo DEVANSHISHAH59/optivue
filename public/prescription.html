@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prescription – OptiVue</title>
+  <link rel="stylesheet" href="/css/output.css" />
+  <style>
+    :root { --navy: #1e3a5f; --gold: #c9a84c; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f8f9fa; color: #222; margin: 0; }
+
+    /* Nav */
+    .nav-logo { color: var(--navy); font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
+    .nav-logo span { color: var(--gold); }
+    .nav-link { color: var(--navy); font-weight: 500; padding: 0.4rem 0.8rem; border-radius: 6px; transition: background 0.2s; text-decoration: none; }
+    .nav-link:hover { background: #e8eef5; }
+    nav { background: #fff; border-bottom: 2px solid #e2e8f0; position: sticky; top: 0; z-index: 100; }
+
+    /* Page */
+    .page { max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+    .page-title { color: var(--navy); font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 900; margin-bottom: 0.3rem; }
+    .page-subtitle { color: #64748b; font-size: 1rem; margin-bottom: 2.5rem; }
+
+    /* Card */
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 2px 16px rgba(30,58,95,0.08); padding: 2rem; margin-bottom: 1.5rem; }
+    .card-title {
+      color: var(--navy); font-size: 1.1rem; font-weight: 800;
+      margin-bottom: 1.5rem; padding-bottom: 0.8rem;
+      border-bottom: 2px solid #e2e8f0;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .eye-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 50%;
+      font-size: 0.75rem; font-weight: 800; color: #fff;
+    }
+    .eye-badge.right { background: var(--navy); }
+    .eye-badge.left  { background: var(--gold); }
+
+    /* Two-column eye grid */
+    .eye-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 600px) { .eye-grid { grid-template-columns: 1fr; } }
+
+    /* Fields */
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 420px) { .field-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 0.3rem; }
+    .field label {
+      font-size: 0.82rem; font-weight: 700; color: var(--navy);
+      display: flex; align-items: center; gap: 0.35rem;
+    }
+    .field input, .field textarea, .field select {
+      border: 2px solid #e2e8f0; border-radius: 8px;
+      padding: 0.55rem 0.8rem; font-size: 0.95rem; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #f8f9fa; color: #222; width: 100%; box-sizing: border-box;
+    }
+    .field input:focus, .field textarea:focus {
+      border-color: var(--navy); box-shadow: 0 0 0 3px rgba(30,58,95,0.1);
+      background: #fff;
+    }
+    .field input.invalid { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.1); }
+    .field .hint { font-size: 0.75rem; color: #94a3b8; }
+    .field .error-msg { font-size: 0.75rem; color: #ef4444; display: none; }
+    .field.has-error .error-msg { display: block; }
+
+    /* Tooltip */
+    .tooltip-wrap { position: relative; display: inline-flex; align-items: center; }
+    .tooltip-btn {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #cbd5e1; color: var(--navy); font-size: 0.65rem;
+      font-weight: 800; border: none; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      line-height: 1; padding: 0;
+    }
+    .tooltip-bubble {
+      display: none; position: absolute; bottom: calc(100% + 6px); left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy); color: #fff;
+      font-size: 0.75rem; font-weight: 400; line-height: 1.5;
+      border-radius: 8px; padding: 0.5rem 0.75rem;
+      width: 200px; z-index: 50; pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .tooltip-bubble::after {
+      content: ''; position: absolute; top: 100%; left: 50%;
+      transform: translateX(-50%);
+      border: 5px solid transparent; border-top-color: var(--navy);
+    }
+    .tooltip-wrap:hover .tooltip-bubble,
+    .tooltip-btn:focus + .tooltip-bubble { display: block; }
+
+    /* Submit button */
+    .btn-submit {
+      background: var(--navy); color: #fff; font-weight: 700;
+      border-radius: 10px; padding: 0.85rem 2.5rem;
+      border: none; cursor: pointer; font-size: 1rem;
+      transition: opacity 0.2s, transform 0.1s;
+      display: inline-flex; align-items: center; gap: 0.5rem;
+    }
+    .btn-submit:hover { opacity: 0.88; }
+    .btn-submit:active { transform: scale(0.98); }
+    .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Alerts */
+    .alert { border-radius: 10px; padding: 1rem 1.2rem; font-weight: 600; display: none; align-items: center; gap: 0.7rem; margin-bottom: 1.5rem; }
+    .alert.show { display: flex; }
+    .alert.success { background: #dcfce7; color: #166534; border: 1.5px solid #bbf7d0; }
+    .alert.error   { background: #fee2e2; color: #991b1b; border: 1.5px solid #fecaca; }
+
+    /* PD row */
+    .pd-row { max-width: 260px; }
+
+    footer { background: var(--navy); color: #c8d6e8; text-align: center; padding: 2rem 1.5rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav>
+    <div style="max-width:1200px;margin:0 auto;padding:0.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+      <a href="/" style="text-decoration:none;" class="nav-logo">Opti<span>Vue</span></a>
+      <div style="display:flex;gap:0.2rem;flex-wrap:wrap;">
+        <a href="/" class="nav-link">Shop</a>
+        <a href="/try-on.html" class="nav-link">Try On</a>
+        <a href="/prescription.html" class="nav-link" style="background:#e8eef5;">Prescription</a>
+        <a href="/analytics.html" class="nav-link">Analytics</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page">
+    <h1 class="page-title">Enter Your Prescription</h1>
+    <p class="page-subtitle">Fill in your lens prescription details below</p>
+
+    <!-- Alerts -->
+    <div class="alert success" id="alert-success">
+      <span style="font-size:1.4rem;">✅</span>
+      <span>Prescription saved successfully! We'll use this when processing your order.</span>
+    </div>
+    <div class="alert error" id="alert-error">
+      <span style="font-size:1.4rem;">❌</span>
+      <span id="alert-error-msg">Something went wrong. Please try again.</span>
+    </div>
+
+    <form id="rx-form" novalidate>
+
+      <!-- Eye sections -->
+      <div class="eye-grid">
+
+        <!-- RIGHT EYE -->
+        <div class="card">
+          <div class="card-title">
+            <span class="eye-badge right">OD</span> Right Eye
+          </div>
+          <div class="field-grid">
+
+            <div class="field" id="field-r-sph">
+              <label>
+                SPH (Sphere)
+                <span class="tooltip-wrap">
+                  <button type="button" class="tooltip-btn" tabindex="0">?</button>
+                  <span class="tooltip-bubble">Sphere corrects nearsightedness (−) or farsightedness (+). Range: −20.00 to +20.00.</span>
+                </span>
+              </label>
+              <input type="number" id="r-sph" name="r_sph" step="0.25" placeholder="e.g. −1.50" />
+              <span class="error-msg">Must be between −20 and +20</span>
+            </div>
+
+            <div class="field" id="field-r-cyl">
+              <label>
+                CYL (Cylinder)
+                <span class="tooltip-wrap">
+                  <button type="button" class="tooltip-btn" tabindex="0">?</button>
+                  <span class="tooltip-bubble">Cylinder corrects astigmatism. Range: −20.00 to +20.00. Leave blank if none.</span>
+                </span>
+              </label>
+              <input type="number" id="r-cyl" name="r_cyl" step="0.25" placeholder="e.g. −0.75" />
+              <span class="error-msg">Must be between −20 and +20</span>
+            </div>
+
+            <div class="field" id="field-r-axis">
+              <label>
+                Axis
+                <span class="tooltip-wrap">
+                  <button type="button" class="tooltip-btn" tabindex="0">?</button>
+                  <span class="tooltip-bubble">The angle (0–180°) of the cylinder correction. Required if CYL is filled in.</span>
+                </span>
+              </label>
+              <input type="number" id="r-axis" name="r_axis" step="1" min="0" max="180" placeholder="e.g. 90" />
+              <span class="error-msg">Must be between 0 and 180</span>
+            </div>
+
+            <div class="field" id="field-r-add">
+              <label>
+                Add Power
+                <span class="tooltip-wrap">
+                  <button type="button" class="tooltip-btn" tabindex="0">?</button>
+                  <span class="tooltip-bubble">Magnification added for reading (progressive/bifocal lenses). Usually +0.75 to +3.50.</span>
+                </span>
+              </label>
+              <input type="number" id="r-add" name="r_add" step="0.25" placeholder="e.g. +1.00" />
+              <span class="error-msg">Must be between 0 and +4</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- LEFT EYE -->
+        <div class="card">
+          <div class="card-title">
+            <span class="eye-badge left">OS</span> Left Eye
+          </div>
+          <div class="field-grid">
+
+            <div class="field" id="field-l-sph">
+              <label>
+                SPH (Sphere)
+                <span class="tooltip-wrap">
+                  <button type="button" class="tooltip-btn" tabindex="0">?</button>
+                  <span class="tooltip-bubble">Sphere corrects nearsightedness (−) or farsightedness (+). Range: −20.00 to +20.00.</span>
+                </span>
+              </label>
+              <input type="number" id="l-sph" name="l_sph" step="0.25" placeholder="e.g. −1.50" />
+              <span class="error-msg">Must be between −20 and +20</span>
+            </div>
+
+            <div class="field" id="field-l-cyl">
+              <label>
+                CYL (Cylinder)
+                <span class="tooltip-wrap">
+                  <button type="button" class="tooltip-btn" tabindex="0">?</button>
+                  <span class="tooltip-bubble">Cylinder corrects astigmatism. Range: −20.00 to +20.00. Leave blank if none.</span>
+                </span>
+              </label>
+              <input type="number" id="l-cyl" name="l_cyl" step="0.25" placeholder="e.g. −0.75" />
+              <span class="error-msg">Must be between −20 and +20</span>
+            </div>
+
+            <div class="field" id="field-l-axis">
+              <label>
+                Axis
+                <span class="tooltip-wrap">
+                  <button type="button" class="tooltip-btn" tabindex="0">?</button>
+                  <span class="tooltip-bubble">The angle (0–180°) of the cylinder correction. Required if CYL is filled in.</span>
+                </span>
+              </label>
+              <input type="number" id="l-axis" name="l_axis" step="1" min="0" max="180" placeholder="e.g. 90" />
+              <span class="error-msg">Must be between 0 and 180</span>
+            </div>
+
+            <div class="field" id="field-l-add">
+              <label>
+                Add Power
+                <span class="tooltip-wrap">
+                  <button type="button" class="tooltip-btn" tabindex="0">?</button>
+                  <span class="tooltip-bubble">Magnification added for reading (progressive/bifocal lenses). Usually +0.75 to +3.50.</span>
+                </span>
+              </label>
+              <input type="number" id="l-add" name="l_add" step="0.25" placeholder="e.g. +1.00" />
+              <span class="error-msg">Must be between 0 and +4</span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- PD -->
+      <div class="card">
+        <div class="card-title">Additional Measurements</div>
+        <div class="pd-row">
+          <div class="field" id="field-pd">
+            <label>
+              PD (Pupillary Distance) &nbsp;<span style="color:#94a3b8;font-weight:400;">mm</span>
+              <span class="tooltip-wrap">
+                <button type="button" class="tooltip-btn" tabindex="0">?</button>
+                <span class="tooltip-bubble">The distance between the centres of your pupils. Typically 54–74 mm for adults. Essential for accurate lens centring.</span>
+              </span>
+            </label>
+            <input type="number" id="pd" name="pd" step="0.5" min="40" max="80" placeholder="e.g. 63.5" style="max-width:160px;" />
+            <span class="hint">Normal adult range: 54–74 mm</span>
+            <span class="error-msg">Must be between 40 and 80 mm</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="card">
+        <div class="card-title">Notes &amp; Special Instructions</div>
+        <div class="field">
+          <label>Additional notes for our optician</label>
+          <textarea id="notes" name="notes" rows="4" placeholder="e.g. Prism correction needed, high-index lenses preferred, progressive lenses…"></textarea>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="submit" class="btn-submit" id="submit-btn">
+          <span>💾</span> Save Prescription
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <footer>
+    <div style="font-size:1.3rem;font-weight:800;color:#fff;margin-bottom:0.4rem;">Opti<span style="color:var(--gold);">Vue</span></div>
+    <p style="font-size:0.9rem;">© 2026 OptiVue Optical Clinic. All rights reserved.</p>
+  </footer>
+
+  <script>
+    // ── Validation rules ────────────────────────────────────────────────────
+    const RULES = [
+      { id: 'r-sph',  fieldId: 'field-r-sph',  min: -20,  max: 20,  required: false },
+      { id: 'r-cyl',  fieldId: 'field-r-cyl',  min: -20,  max: 20,  required: false },
+      { id: 'r-axis', fieldId: 'field-r-axis', min: 0,    max: 180, required: false, dependsOn: 'r-cyl' },
+      { id: 'r-add',  fieldId: 'field-r-add',  min: 0,    max: 4,   required: false },
+      { id: 'l-sph',  fieldId: 'field-l-sph',  min: -20,  max: 20,  required: false },
+      { id: 'l-cyl',  fieldId: 'field-l-cyl',  min: -20,  max: 20,  required: false },
+      { id: 'l-axis', fieldId: 'field-l-axis', min: 0,    max: 180, required: false, dependsOn: 'l-cyl' },
+      { id: 'l-add',  fieldId: 'field-l-add',  min: 0,    max: 4,   required: false },
+      { id: 'pd',     fieldId: 'field-pd',     min: 40,   max: 80,  required: false },
+    ];
+
+    function validateField(rule) {
+      const input   = document.getElementById(rule.id);
+      const wrapper = document.getElementById(rule.fieldId);
+      const val     = input.value.trim();
+
+      // If dependsOn field has a value, this field becomes required
+      const dep = rule.dependsOn ? document.getElementById(rule.dependsOn).value.trim() : '';
+      const isRequired = rule.required || dep !== '';
+
+      if (val === '') {
+        if (isRequired) {
+          input.classList.add('invalid');
+          wrapper.classList.add('has-error');
+          wrapper.querySelector('.error-msg').textContent = 'This field is required when CYL is filled in';
+          return false;
+        }
+        input.classList.remove('invalid');
+        wrapper.classList.remove('has-error');
+        return true;
+      }
+
+      const num = parseFloat(val);
+      if (isNaN(num) || num < rule.min || num > rule.max) {
+        input.classList.add('invalid');
+        wrapper.classList.add('has-error');
+        return false;
+      }
+
+      input.classList.remove('invalid');
+      wrapper.classList.remove('has-error');
+      return true;
+    }
+
+    function validateAll() {
+      return RULES.map(validateField).every(Boolean);
+    }
+
+    // Live validation on blur
+    RULES.forEach(rule => {
+      const input = document.getElementById(rule.id);
+      input.addEventListener('blur', () => validateField(rule));
+      input.addEventListener('input', () => {
+        // Clear error on edit
+        input.classList.remove('invalid');
+        document.getElementById(rule.fieldId).classList.remove('has-error');
+      });
+    });
+
+    // ── Form submit ─────────────────────────────────────────────────────────
+    document.getElementById('rx-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideAlerts();
+
+      if (!validateAll()) return;
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> Saving…';
+
+      const payload = {
+        r_sph:  parseFloatOrNull('r-sph'),
+        r_cyl:  parseFloatOrNull('r-cyl'),
+        r_axis: parseFloatOrNull('r-axis'),
+        r_add:  parseFloatOrNull('r-add'),
+        l_sph:  parseFloatOrNull('l-sph'),
+        l_cyl:  parseFloatOrNull('l-cyl'),
+        l_axis: parseFloatOrNull('l-axis'),
+        l_add:  parseFloatOrNull('l-add'),
+        pd:     parseFloatOrNull('pd'),
+        notes:  document.getElementById('notes').value.trim() || null,
+        created_at: new Date().toISOString(),
+      };
+
+      try {
+        const res = await fetch('/api/prescriptions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `Server error ${res.status}`);
+        }
+
+        showAlert('success');
+        document.getElementById('rx-form').reset();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        document.getElementById('alert-error-msg').textContent = err.message || 'Something went wrong. Please try again.';
+        showAlert('error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>💾</span> Save Prescription';
+      }
+    });
+
+    function parseFloatOrNull(id) {
+      const v = document.getElementById(id).value.trim();
+      return v === '' ? null : parseFloat(v);
+    }
+
+    function showAlert(type) {
+      document.getElementById('alert-' + type).classList.add('show');
+      document.getElementById('alert-' + type).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function hideAlerts() {
+      document.getElementById('alert-success').classList.remove('show');
+      document.getElementById('alert-error').classList.remove('show');
+    }
+  </script>
+</body>
+</html>

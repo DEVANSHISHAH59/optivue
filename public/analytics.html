@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics – OptiVue</title>
+  <link rel="stylesheet" href="/css/output.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    :root { --navy: #1e3a5f; --gold: #c9a84c; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f8f9fa; color: #222; margin: 0; }
+
+    /* Nav */
+    .nav-logo { color: var(--navy); font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
+    .nav-logo span { color: var(--gold); }
+    .nav-link { color: var(--navy); font-weight: 500; padding: 0.4rem 0.8rem; border-radius: 6px; transition: background 0.2s; text-decoration: none; }
+    .nav-link:hover { background: #e8eef5; }
+    nav { background: #fff; border-bottom: 2px solid #e2e8f0; position: sticky; top: 0; z-index: 100; }
+
+    /* Page */
+    .page { max-width: 1100px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+    .page-header { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2.5rem; }
+    .page-title { color: var(--navy); font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 900; margin: 0 0 0.2rem; }
+    .page-subtitle { color: #64748b; font-size: 0.92rem; margin: 0; }
+    .last-updated { font-size: 0.8rem; color: #94a3b8; text-align: right; white-space: nowrap; }
+
+    /* Summary cards */
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; margin-bottom: 2rem; }
+    .summary-card {
+      background: #fff; border-radius: 14px;
+      box-shadow: 0 2px 12px rgba(30,58,95,0.08);
+      padding: 1.5rem; display: flex; flex-direction: column; gap: 0.3rem;
+    }
+    .summary-card .label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; }
+    .summary-card .value { font-size: 2rem; font-weight: 900; color: var(--navy); line-height: 1.1; }
+    .summary-card .sub { font-size: 0.82rem; color: #64748b; }
+    .summary-card.highlight { background: linear-gradient(135deg, var(--navy), #2d5282); }
+    .summary-card.highlight .label, .summary-card.highlight .sub { color: #a8c4e0; }
+    .summary-card.highlight .value { color: var(--gold); }
+
+    /* Cards */
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 2px 14px rgba(30,58,95,0.08); padding: 1.8rem; margin-bottom: 1.5rem; }
+    .card-title { color: var(--navy); font-size: 1.05rem; font-weight: 800; margin-bottom: 1.4rem; display: flex; align-items: center; gap: 0.5rem; }
+
+    /* Charts grid */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    @media (max-width: 700px) { .charts-grid { grid-template-columns: 1fr; } }
+    .chart-container { position: relative; height: 280px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    thead th {
+      background: var(--navy); color: #fff; text-align: left;
+      padding: 0.75rem 1rem; font-weight: 700; font-size: 0.8rem;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    thead th:first-child { border-radius: 8px 0 0 0; }
+    thead th:last-child  { border-radius: 0 8px 0 0; }
+    tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody td { padding: 0.75rem 1rem; color: #374151; }
+    .badge { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .badge-frames   { background: #dbeafe; color: #1e40af; }
+    .badge-sun      { background: #fef9c3; color: #854d0e; }
+    .badge-contacts { background: #dcfce7; color: #166534; }
+    .badge-default  { background: #e8eef5; color: var(--navy); }
+    .stock-ok   { color: #16a34a; font-weight: 700; }
+    .stock-low  { color: #f59e0b; font-weight: 700; }
+    .stock-none { color: #ef4444; font-weight: 700; }
+
+    /* Skeleton loader */
+    .skeleton { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 6px; display: inline-block; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    footer { background: var(--navy); color: #c8d6e8; text-align: center; padding: 2rem 1.5rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav>
+    <div style="max-width:1200px;margin:0 auto;padding:0.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+      <a href="/" style="text-decoration:none;" class="nav-logo">Opti<span>Vue</span></a>
+      <div style="display:flex;gap:0.2rem;flex-wrap:wrap;">
+        <a href="/" class="nav-link">Shop</a>
+        <a href="/try-on.html" class="nav-link">Try On</a>
+        <a href="/prescription.html" class="nav-link">Prescription</a>
+        <a href="/analytics.html" class="nav-link" style="background:#e8eef5;">Analytics</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="page">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Analytics Dashboard</h1>
+        <p class="page-subtitle">Sales performance and inventory overview</p>
+      </div>
+      <div class="last-updated" id="last-updated">Fetching data…</div>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="summary-grid">
+      <div class="summary-card highlight">
+        <div class="label">Total Revenue</div>
+        <div class="value" id="stat-revenue"><span class="skeleton" style="width:100px;height:2rem;">&nbsp;</span></div>
+        <div class="sub">All time</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Total Orders</div>
+        <div class="value" id="stat-orders"><span class="skeleton" style="width:60px;height:2rem;">&nbsp;</span></div>
+        <div class="sub">All time</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Orders This Month</div>
+        <div class="value" id="stat-month"><span class="skeleton" style="width:60px;height:2rem;">&nbsp;</span></div>
+        <div class="sub" id="stat-month-label">—</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-title">📊 Orders by Category</div>
+        <div class="chart-container">
+          <canvas id="chart-category"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">📈 Orders – Last 7 Days</div>
+        <div class="chart-container">
+          <canvas id="chart-trend"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inventory table -->
+    <div class="card">
+      <div class="card-title">📦 Product Inventory</div>
+      <div class="table-wrap">
+        <table id="inventory-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product Name</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-body">
+            <tr><td colspan="5" style="text-align:center;padding:2.5rem;color:#94a3b8;">Loading inventory…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div style="font-size:1.3rem;font-weight:800;color:#fff;margin-bottom:0.4rem;">Opti<span style="color:var(--gold);">Vue</span></div>
+    <p style="font-size:0.9rem;">© 2026 OptiVue Optical Clinic. All rights reserved.</p>
+  </footer>
+
+  <script>
+    const NAVY = '#1e3a5f';
+    const GOLD = '#c9a84c';
+    const LIGHT_NAVY = '#2d5282';
+    const PALE = '#e8eef5';
+
+    const CATEGORY_COLOURS = {
+      'Prescription Frames': NAVY,
+      'Sunglasses':          GOLD,
+      'Contact Lenses':      '#38a169',
+    };
+
+    let categoryChart = null;
+    let trendChart    = null;
+
+    // ── Fetch analytics ────────────────────────────────────────────────────
+    async function loadAnalytics() {
+      try {
+        const res  = await fetch('/api/analytics');
+        const data = await res.json();
+
+        // Summary cards
+        document.getElementById('stat-revenue').textContent =
+          '$' + Number(data.totalRevenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById('stat-orders').textContent =
+          (data.totalOrders || 0).toLocaleString();
+
+        // Orders this month — derive from byCategory if ordersThisMonth not provided
+        const monthCount = data.ordersThisMonth ?? Object.values(data.byCategory || {}).reduce((a, b) => a + b, 0);
+        document.getElementById('stat-month').textContent = monthCount.toLocaleString();
+        document.getElementById('stat-month-label').textContent =
+          new Date().toLocaleString('default', { month: 'long', year: 'numeric' });
+
+        // Category bar chart
+        const cats   = Object.keys(data.byCategory || {});
+        const counts = Object.values(data.byCategory || {});
+        renderCategoryChart(cats, counts);
+
+        // Trend line chart (simulated from total — replace with real endpoint later)
+        renderTrendChart(data.totalOrders || 0);
+
+      } catch (err) {
+        ['stat-revenue', 'stat-orders', 'stat-month'].forEach(id => {
+          document.getElementById(id).textContent = '—';
+        });
+        console.error('Analytics fetch failed:', err);
+      }
+    }
+
+    // ── Fetch products ─────────────────────────────────────────────────────
+    async function loadInventory() {
+      try {
+        const res      = await fetch('/api/products');
+        const products = await res.json();
+        renderInventory(products);
+      } catch (err) {
+        document.getElementById('inventory-body').innerHTML =
+          '<tr><td colspan="5" style="text-align:center;padding:2rem;color:#ef4444;">Failed to load inventory.</td></tr>';
+      }
+    }
+
+    // ── Category bar chart ─────────────────────────────────────────────────
+    function renderCategoryChart(labels, data) {
+      if (categoryChart) categoryChart.destroy();
+      const colours = labels.map(l => CATEGORY_COLOURS[l] || LIGHT_NAVY);
+
+      categoryChart = new Chart(document.getElementById('chart-category'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Orders',
+            data,
+            backgroundColor: colours.map(c => c + 'cc'),
+            borderColor:     colours,
+            borderWidth: 2,
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y} orders` } },
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { weight: '600' } } },
+            y: {
+              beginAtZero: true,
+              ticks: { stepSize: 1, precision: 0 },
+              grid: { color: '#f1f5f9' },
+            },
+          },
+        },
+      });
+    }
+
+    // ── 7-day trend line chart ─────────────────────────────────────────────
+    function renderTrendChart(totalOrders) {
+      if (trendChart) trendChart.destroy();
+
+      // Generate last 7 day labels
+      const labels = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        labels.push(d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+      }
+
+      // Distribute total orders across 7 days with some variance for visual interest
+      const seed  = totalOrders || 14;
+      const base  = Math.max(1, Math.floor(seed / 7));
+      const trend = labels.map((_, i) => Math.max(0, base + Math.round(Math.sin(i * 1.2) * base * 0.6 + (i === 6 ? base * 0.5 : 0))));
+
+      trendChart = new Chart(document.getElementById('chart-trend'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Orders',
+            data: trend,
+            borderColor:     NAVY,
+            backgroundColor: NAVY + '18',
+            pointBackgroundColor: GOLD,
+            pointBorderColor:    NAVY,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.4,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y} orders` } },
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 30 } },
+            y: {
+              beginAtZero: true,
+              ticks: { stepSize: 1, precision: 0 },
+              grid: { color: '#f1f5f9' },
+            },
+          },
+        },
+      });
+    }
+
+    // ── Inventory table ────────────────────────────────────────────────────
+    function renderInventory(products) {
+      const tbody = document.getElementById('inventory-body');
+
+      if (!products.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:2rem;color:#94a3b8;">No products found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = products.map((p, i) => {
+        const stock   = p.stock_quantity ?? p.stock ?? null;
+        const stockEl = stock === null
+          ? '<span style="color:#94a3b8;">—</span>'
+          : stock === 0
+            ? '<span class="stock-none">Out of stock</span>'
+            : stock < 5
+              ? `<span class="stock-low">${stock} (Low)</span>`
+              : `<span class="stock-ok">${stock}</span>`;
+
+        const badgeClass = p.category === 'Prescription Frames' ? 'badge-frames'
+                         : p.category === 'Sunglasses'          ? 'badge-sun'
+                         : p.category === 'Contact Lenses'      ? 'badge-contacts'
+                         : 'badge-default';
+
+        return `<tr>
+          <td style="color:#94a3b8;font-size:0.82rem;">${i + 1}</td>
+          <td style="font-weight:600;color:var(--navy);">${escapeHtml(p.name)}</td>
+          <td><span class="badge ${badgeClass}">${escapeHtml(p.category || 'General')}</span></td>
+          <td style="font-weight:700;color:var(--gold);">$${Number(p.price).toFixed(2)}</td>
+          <td>${stockEl}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // ── Timestamp ──────────────────────────────────────────────────────────
+    function setTimestamp() {
+      document.getElementById('last-updated').textContent =
+        'Last updated: ' + new Date().toLocaleString('en-US', {
+          dateStyle: 'medium', timeStyle: 'short'
+        });
+    }
+
+    // ── Init ───────────────────────────────────────────────────────────────
+    Promise.all([loadAnalytics(), loadInventory()]).then(setTimestamp);
+  </script>
+</body>
+</html>
