@@ -9,13 +9,6 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json());
 app.use(express.static('public'));
 
-// Returns true if Supabase is properly configured (not placeholder values)
-function supabaseConfigured() {
-  const url = process.env.SUPABASE_URL || '';
-  const key = process.env.SUPABASE_SECRET_KEY || '';
-  return url.startsWith('https://') && key.length > 40 && !key.includes('your_');
-}
-
 // GET /api/products - fetch all products, optional ?category= filter
 app.get('/api/products', async (req, res) => {
   const { category } = req.query;
@@ -27,7 +20,7 @@ app.get('/api/products', async (req, res) => {
     return res.json(products);
   };
 
-  if (!supabaseConfigured()) return staticProducts();
+  if (!supabaseAdmin) return staticProducts();
 
   try {
     let query = supabaseAdmin.from('products').select('*');
@@ -35,24 +28,24 @@ app.get('/api/products', async (req, res) => {
 
     const { data, error } = await query;
 
-    if (error) {
-      console.warn('Supabase error, using static data:', error.message);
+    if (error || !Array.isArray(data) || data.length === 0) {
+      console.warn('Supabase fallback:', error?.message || 'empty result');
       return staticProducts();
     }
-    if (!Array.isArray(data) || data.length === 0) return staticProducts();
     res.json(data);
-  } catch {
+  } catch (err) {
+    console.warn('Supabase exception:', err.message);
     staticProducts();
   }
 });
 
 // POST /api/prescriptions - save a prescription
 app.post('/api/prescriptions', async (req, res) => {
-  const prescription = req.body;
+  if (!supabaseAdmin) return res.status(503).json({ error: 'Database not configured' });
 
   const { data, error } = await supabaseAdmin
     .from('prescriptions')
-    .insert([prescription])
+    .insert([req.body])
     .select();
 
   if (error) return res.status(500).json({ error: error.message });
@@ -61,6 +54,8 @@ app.post('/api/prescriptions', async (req, res) => {
 
 // GET /api/analytics - total orders, revenue, orders by category
 app.get('/api/analytics', async (req, res) => {
+  if (!supabaseAdmin) return res.json({ totalOrders: 0, totalRevenue: 0, byCategory: {} });
+
   const { data: orders, error } = await supabaseAdmin
     .from('orders')
     .select('total_price, product_category');
